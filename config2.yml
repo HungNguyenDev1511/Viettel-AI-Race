@@ -1,0 +1,50 @@
+services:
+  model:
+    image: vllm/vllm-openai:v0.22.1
+
+    entrypoint:
+      - python3
+      - -m
+      - vllm.entrypoints.openai.api_server
+
+    command:
+      - --model=/model
+      - --served-model-name=LFM2.5-1.2B-Instruct
+      - --host=0.0.0.0
+      - --port=8000
+
+      # Champion hiện tại
+      - --max-model-len=8192
+      - --gpu-memory-utilization=0.95
+      - --tensor-parallel-size=1
+
+      - --max-num-seqs=8
+      - --max-num-batched-tokens=4096
+      - --enable-chunked-prefill
+
+      - --enable-prefix-caching
+      - --mamba-cache-mode=align
+
+      - --quantization=fp8
+
+      # Thử nghiệm hướng tới 60 điểm
+      - '--compilation-config={"cudagraph_mode":"FULL_DECODE_ONLY"}'
+      - --disable-log-stats
+
+    environment:
+      VLLM_LOGGING_LEVEL: "WARNING"
+      VLLM_NO_USAGE_STATS: "1"
+
+    ports:
+      - "8000:8000"
+
+    shm_size: "2g"
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities:
+                - gpu
