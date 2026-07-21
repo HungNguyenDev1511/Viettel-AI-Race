@@ -1,0 +1,39 @@
+# AUTO-GENERATED bởi gen_variants.py — biến thể: e2b_cudagraph_dense
+# E2 + cudagraph_capture_sizes dày 1-16 (concurrency thực 5-9)
+# CHƯA CHẠY THỬ trên GPU thật — phải qua gate plan §4 Bước 1 trước khi dùng để A/B/nộp bài.
+services:
+  model:
+    image: vllm/vllm-openai:v0.22.1
+    entrypoint:
+      - python3
+      - -m
+      - vllm.entrypoints.openai.api_server
+    command:
+      - --model=/model
+      - --served-model-name=LFM2.5-1.2B-Instruct
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=16384
+      - --gpu-memory-utilization=0.95
+      - --tensor-parallel-size=1
+      - --max-num-seqs=16
+      - --enable-chunked-prefill
+      - --enable-prefix-caching
+      - --mamba-cache-mode=align
+      - --quantization=fp8
+      - --max-num-batched-tokens=4096
+      - '--compilation-config={"custom_ops":["+rms_norm","+quant_fp8"],"pass_config":{"enable_qk_norm_rope_fusion":true},"cudagraph_capture_sizes":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}'
+    environment:
+      - VLLM_LOGGING_LEVEL=WARNING
+      - VLLM_NO_USAGE_STATS=1
+      - VLLM_DO_NOT_TRACK=1
+      - HF_HUB_OFFLINE=1
+    ports: ["8000:8000"]
+    shm_size: "2g"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

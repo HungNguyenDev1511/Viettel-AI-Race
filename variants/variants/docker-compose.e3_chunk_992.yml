@@ -1,0 +1,38 @@
+# AUTO-GENERATED bởi gen_variants.py — biến thể: e3_chunk_992
+# GIÁ TRỊ VÀNG: boundary đầu nằm trong S=1000 -> turn-1 conv2+ hit ~992/2150 tok
+# CHƯA CHẠY THỬ trên GPU thật — phải qua gate plan §4 Bước 1 trước khi dùng để A/B/nộp bài.
+services:
+  model:
+    image: vllm/vllm-openai:v0.22.1
+    entrypoint:
+      - python3
+      - -m
+      - vllm.entrypoints.openai.api_server
+    command:
+      - --model=/model
+      - --served-model-name=LFM2.5-1.2B-Instruct
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=16384
+      - --gpu-memory-utilization=0.95
+      - --tensor-parallel-size=1
+      - --max-num-seqs=16
+      - --enable-chunked-prefill
+      - --enable-prefix-caching
+      - --mamba-cache-mode=align
+      - --quantization=fp8
+      - --max-num-batched-tokens=992
+    environment:
+      - VLLM_LOGGING_LEVEL=WARNING
+      - VLLM_NO_USAGE_STATS=1
+      - VLLM_DO_NOT_TRACK=1
+      - HF_HUB_OFFLINE=1
+    ports: ["8000:8000"]
+    shm_size: "2g"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

@@ -1,0 +1,44 @@
+# Bước 5 (plan_v2 §10/§11) -- CHƯA CHẠY THỬ, CHƯA QUA GATE CORRECTNESS.
+# Không dùng để nộp bài cho tới khi test_fused_short_conv.py in "ALL PASS" trên GPU thật.
+#
+# Build: docker compose -f docker-compose.step5_fused_shortconv.yml build
+# Chạy:  ../bench/run_variant.sh docker-compose.step5_fused_shortconv.yml --tokenizer /model --out step5.json
+services:
+  model:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-race-shortconv-fused:v0.22.1
+    entrypoint:
+      - python3
+      - -m
+      - vllm.entrypoints.openai.api_server
+    command:
+      - --model=/model
+      - --served-model-name=LFM2.5-1.2B-Instruct
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=16384
+      - --gpu-memory-utilization=0.95
+      - --tensor-parallel-size=1
+      - --max-num-seqs=16
+      - --max-num-batched-tokens=4096
+      - --enable-chunked-prefill
+      - --enable-prefix-caching
+      - --mamba-cache-mode=align
+      - --quantization=fp8
+    environment:
+      - VLLM_LOGGING_LEVEL=WARNING
+      - VLLM_NO_USAGE_STATS=1
+      - VLLM_DO_NOT_TRACK=1
+      - HF_HUB_OFFLINE=1
+      - PYTHONPATH=/patches
+    ports: ["8000:8000"]
+    shm_size: "2g"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
